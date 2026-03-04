@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FocusFlow — Pomodoro Timer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Nunito:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- Animated Background Particles -->
+  <div class="bg-orbs">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <div class="toast-left">
+      <span class="toast-emoji" id="toastEmoji">☕</span>
+      <div>
+        <div class="toast-title" id="toastTitle">Break Time!</div>
+        <div class="toast-sub" id="toastSub">You crushed it. Take a breather.</div>
+      </div>
+    </div>
+    <button class="toast-close" onclick="closeToast()">✕</button>
+  </div>
+
+  <!-- Main App -->
+  <div class="app">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon">⏱</span>
+        <span class="brand-name">FocusFlow</span>
+      </div>
+      <div class="streak-badge" id="streakBadge">
+        <span>🔥</span>
+        <span id="streakCount">0</span>
+        <span class="streak-label">sessions</span>
+      </div>
+    </header>
+
+    <!-- Mode Tabs -->
+    <div class="mode-tabs" id="modeTabs">
+      <button class="tab active" data-mode="focus">🎯 Focus</button>
+      <button class="tab" data-mode="short">☕ Short Break</button>
+      <button class="tab" data-mode="long">🌿 Long Break</button>
+    </div>
+
+    <!-- Timer Card -->
+    <div class="card" id="mainCard">
+
+      <!-- Glow overlay -->
+      <div class="card-glow" id="cardGlow"></div>
+
+      <!-- SVG Circular Timer -->
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 240 240">
+          <defs>
+            <linearGradient id="focusGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f9c74f"/>
+              <stop offset="100%" stop-color="#f3722c"/>
+            </linearGradient>
+            <linearGradient id="shortGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#43e97b"/>
+              <stop offset="100%" stop-color="#38f9d7"/>
+            </linearGradient>
+            <linearGradient id="longGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f77aff"/>
+              <stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="4" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- Track -->
+          <circle class="ring-track" cx="120" cy="120" r="104"/>
+          <!-- Tick marks -->
+          <g class="tick-marks" id="tickMarks"></g>
+          <!-- Progress -->
+          <circle class="ring-prog" id="ringProg" cx="120" cy="120" r="104"
+            stroke="url(#focusGrad)"
+            stroke-dasharray="653.5"
+            stroke-dashoffset="0"
+            filter="url(#glow)"/>
+        </svg>
+
+        <!-- Center content -->
+        <div class="ring-center">
+          <div class="time-big" id="timeDisplay">25:00</div>
+          <div class="mode-tag" id="modeTag">FOCUS SESSION</div>
+          <div class="time-sub" id="timeSub">Ready to start</div>
+        </div>
+      </div>
+
+      <!-- Session Dots -->
+      <div class="dots-row">
+        <div class="dots-label">Session</div>
+        <div class="dots" id="dots">
+          <span class="dot" id="d0"></span>
+          <span class="dot" id="d1"></span>
+          <span class="dot" id="d2"></span>
+          <span class="dot" id="d3"></span>
+        </div>
+        <div class="dots-label" id="dotsCount">0 / 4</div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="pbar-wrap">
+        <div class="pbar-fill" id="pbarFill"></div>
+      </div>
+
+      <!-- Main Controls -->
+      <div class="controls">
+        <button class="ctrl-btn ghost" onclick="resetTimer()" title="Reset (R)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+
+        <button class="ctrl-btn primary" id="mainBtn" onclick="toggleTimer()">
+          <span id="btnIcon">▶</span>
+          <span id="btnText">Start</span>
+        </button>
+
+        <button class="ctrl-btn ghost" onclick="skipTimer()" title="Skip">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <polygon points="5 4 15 12 5 20 5 4"/>
+            <line x1="19" y1="5" x2="19" y2="19"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Duration Setter -->
+      <div class="duration-row">
+        <span class="dur-label">Set Duration</span>
+        <div class="dur-ctrl">
+          <button class="dur-btn" onclick="nudge(-5)">−5</button>
+          <button class="dur-btn" onclick="nudge(-1)">−1</button>
+          <input class="dur-input" type="number" id="durInput" value="25" min="1" max="99" onchange="onDurChange()"/>
+          <span class="dur-unit">min</span>
+          <button class="dur-btn" onclick="nudge(1)">+1</button>
+          <button class="dur-btn" onclick="nudge(5)">+5</button>
+        </div>
+      </div>
+
+    </div><!-- end card -->
+
+    <!-- Sound Toggle -->
+    <div class="bottom-bar">
+      <button class="sound-toggle" id="soundToggle" onclick="toggleSound()">
+        <span id="soundIcon">🔔</span>
+        <span id="soundLabel">Sound On</span>
+      </button>
+      <button class="sound-toggle" onclick="resetSessions()">
+        <span>🔄</span>
+        <span>Reset Sessions</span>
+      </button>
+    </div>
+
+  </div><!-- end app -->
+
+  <script src="app.js"></script>
+</body>
+</html>
